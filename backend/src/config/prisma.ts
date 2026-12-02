@@ -1,12 +1,17 @@
 import { PrismaClient } from '@prisma/client';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { env } from './env.js';
 import { logger } from './logger.js';
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
+// Prisma 7 connects through a driver adapter rather than a schema `url`.
+const adapter = new PrismaPg({ connectionString: env.DATABASE_URL });
+
 export const prisma =
   globalForPrisma.prisma ??
   new PrismaClient({
+    adapter,
     log: env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error']
   });
 
