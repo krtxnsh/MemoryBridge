@@ -1,5 +1,4 @@
 import {
-  PrismaClient,
   UserRole,
   AccessRole,
   VerificationStatus,
@@ -10,9 +9,9 @@ import {
 } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { embeddingService } from '../src/services/embedding.service.js';
-// The embedding service uses the app's shared (config) Prisma client; disconnect
-// it too so the seed process exits cleanly instead of hanging on open handles.
-import { prisma as enginePrisma } from '../src/config/prisma.js';
+// Reuse the app's shared, adapter-backed Prisma client (Prisma 7 connects via a
+// driver adapter, so there is no bare `new PrismaClient()` here).
+import { prisma } from '../src/config/prisma.js';
 import {  // seed data
   PATIENT,
   PEOPLE,
@@ -21,8 +20,6 @@ import {  // seed data
   MEMORIES,
   LINKS
 } from './seed-data.js';
-
-const prisma = new PrismaClient();
 
 async function main() {
   // Guard: Never run in production
@@ -230,5 +227,4 @@ main()
   })
   .finally(async () => {
     await prisma.$disconnect();
-    await enginePrisma.$disconnect().catch(() => {});
   });
