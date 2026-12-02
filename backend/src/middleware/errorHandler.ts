@@ -28,7 +28,8 @@ export function errorHandler(
       'VALIDATION_ERROR',
       'The provided request data is invalid',
       400,
-      err.errors.map((e) => ({ path: e.path.join('.'), message: e.message }))
+      // zod v4 renamed ZodError.errors -> issues
+      err.issues.map((e) => ({ path: e.path.join('.'), message: e.message }))
     );
     return;
   }
