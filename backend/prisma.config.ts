@@ -7,7 +7,16 @@ import { defineConfig } from 'prisma/config';
 export default defineConfig({
   schema: 'prisma/schema.prisma',
   datasource: {
-    url: process.env.DATABASE_URL ?? 'postgresql://postgres:password@localhost:5432/memorybridge?schema=public'
+    // CLI operations (migrate / studio) must use a DIRECT connection, not a
+    // pooled/PgBouncer endpoint — pooled connections break migrations (advisory
+    // locks, prepared statements). Neon exposes the direct URL as
+    // DATABASE_URL_UNPOOLED / POSTGRES_URL_NON_POOLING; fall back to DATABASE_URL
+    // (and finally a local default) when no managed database is wired.
+    url:
+      process.env.DATABASE_URL_UNPOOLED ??
+      process.env.POSTGRES_URL_NON_POOLING ??
+      process.env.DATABASE_URL ??
+      'postgresql://postgres:password@localhost:5432/memorybridge?schema=public'
   },
   migrations: {
     path: 'prisma/migrations'
