@@ -19,6 +19,7 @@ export class MemoryRepository {
           select: {
             id: true,
             mediaType: true,
+            storagePath: true,
             fileName: true,
             mimeType: true,
             caption: true
@@ -56,6 +57,7 @@ export class MemoryRepository {
           select: {
             id: true,
             mediaType: true,
+            storagePath: true,
             fileName: true,
             mimeType: true,
             caption: true
@@ -109,6 +111,7 @@ export class MemoryRepository {
           select: {
             id: true,
             mediaType: true,
+            storagePath: true,
             fileName: true,
             mimeType: true,
             caption: true
