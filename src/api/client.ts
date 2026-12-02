@@ -553,8 +553,11 @@ export const memoryApi = {
       approximateYear: memory.year,
       location: memory.location,
       albumId: memory.albumId && memory.albumId !== 'album-all' ? memory.albumId : undefined,
-      peopleIds: memory.peopleIds,
-      era: memory.era === 'Childhood' ? 'EARLY' : memory.era === 'Golden Years' ? 'LATE' : 'MID',
+      // The API expects `personIds`; sending `peopleIds` silently dropped the
+      // tagged people. Also send the real era string (the backend stores it
+      // free-form) instead of a lossy EARLY/MID/LATE code.
+      personIds: memory.peopleIds,
+      era: memory.era,
       tags: memory.tags || []
     };
     const res = await apiRequest<any>(`/patients/${patientId}/memories`, {
@@ -571,7 +574,7 @@ export const memoryApi = {
     if (updates.year !== undefined) payload.approximateYear = updates.year;
     if (updates.location !== undefined) payload.location = updates.location;
     if (updates.albumId !== undefined) payload.albumId = updates.albumId;
-    if (updates.peopleIds !== undefined) payload.peopleIds = updates.peopleIds;
+    if (updates.peopleIds !== undefined) payload.personIds = updates.peopleIds;
     if (updates.tags !== undefined) payload.tags = updates.tags;
 
     const res = await apiRequest<any>(`/memories/${id}`, {
