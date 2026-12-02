@@ -12,8 +12,15 @@ export class LocalStorageProvider implements StorageProvider {
     this.baseDir = path.resolve(baseDir || env.UPLOAD_DIR || './uploads');
     this.signingSecret = signingSecret || env.STORAGE_SIGNING_SECRET || env.JWT_ACCESS_SECRET;
 
-    if (!fs.existsSync(this.baseDir)) {
-      fs.mkdirSync(this.baseDir, { recursive: true });
+    // Best-effort: on read-only serverless filesystems this will throw; the
+    // local provider is only used in development, so swallow the error instead
+    // of crashing the whole process at construction time.
+    try {
+      if (!fs.existsSync(this.baseDir)) {
+        fs.mkdirSync(this.baseDir, { recursive: true });
+      }
+    } catch {
+      /* read-only filesystem; local storage is dev-only */
     }
   }
 

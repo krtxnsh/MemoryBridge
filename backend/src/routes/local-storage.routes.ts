@@ -6,7 +6,18 @@ import { LocalStorageProvider } from '../storage/local.provider';
 import { sendError } from '../utils/response';
 
 const router = Router();
-const localProvider = new LocalStorageProvider();
+
+// Lazily construct the local provider only when a dev-only route actually runs.
+// Its constructor touches the filesystem (mkdir), which fails on read-only
+// serverless filesystems (e.g. Vercel). These routes are disabled in production,
+// so in production the provider is never constructed.
+let localProviderInstance: LocalStorageProvider | null = null;
+const localProvider = (): LocalStorageProvider => {
+  if (!localProviderInstance) {
+    localProviderInstance = new LocalStorageProvider();
+  }
+  return localProviderInstance;
+};
 
 // Helper middleware: disable route in production
 const devOnly = (_req: Request, res: Response, next: () => void) => {
@@ -37,7 +48,7 @@ router.put('/storage/upload', devOnly, async (req: Request, res: Response) => {
     return;
   }
 
-  const isValid = localProvider.verifySignature('upload', storagePath, expires, sig);
+  const isValid = localProvider().verifySignature('upload', storagePath, expires, sig);
   if (!isValid) {
     sendError(res, 'FORBIDDEN', 'Invalid or expired upload signature', 403);
     return;
@@ -45,7 +56,7 @@ router.put('/storage/upload', devOnly, async (req: Request, res: Response) => {
 
   let fullPath: string;
   try {
-    fullPath = localProvider.resolveLocalPath(storagePath);
+    fullPath = localProvider().resolveLocalPath(storagePath);
   } catch (err: any) {
     sendError(res, 'BAD_REQUEST', err.message, 400);
     return;
@@ -111,7 +122,7 @@ router.get('/storage/file', devOnly, async (req: Request, res: Response) => {
     return;
   }
 
-  const isValid = localProvider.verifySignature('read', storagePath, expires, sig);
+  const isValid = localProvider().verifySignature('read', storagePath, expires, sig);
   if (!isValid) {
     sendError(res, 'FORBIDDEN', 'Invalid or expired read signature', 403);
     return;
@@ -119,7 +130,7 @@ router.get('/storage/file', devOnly, async (req: Request, res: Response) => {
 
   let fullPath: string;
   try {
-    fullPath = localProvider.resolveLocalPath(storagePath);
+    fullPath = localProvider().resolveLocalPath(storagePath);
   } catch (err: any) {
     sendError(res, 'BAD_REQUEST', err.message, 400);
     return;
