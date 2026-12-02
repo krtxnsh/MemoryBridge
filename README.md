@@ -192,3 +192,7 @@ npm run test:e2e  # real-browser end-to-end flow (boots DB/API/web; see e2e/READ
 - [`docs/demo-script.md`](docs/demo-script.md) — 5-minute demonstration script
 - [`docs/pbl-roadmap.md`](docs/pbl-roadmap.md) — delivery roadmap and status
 - [`e2e/README.md`](e2e/README.md) — end-to-end test details
+
+## 📄 License
+
+Released under the [MIT License](LICENSE).

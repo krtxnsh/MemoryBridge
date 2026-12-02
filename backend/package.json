@@ -2,6 +2,7 @@
   "name": "memorybridge-backend",
   "version": "1.0.0",
   "description": "Secure, modular REST backend for MemoryBridge",
+  "license": "MIT",
   "private": true,
   "main": "dist/server.js",
   "scripts": {
