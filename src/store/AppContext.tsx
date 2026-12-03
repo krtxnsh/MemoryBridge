@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode } from 'react';
 import { Person, Memory, Album, Storybook, RoutineItem, Song, DiaryEntry } from '../types';
+import { audioManager, useAudioState } from '../services/audioManager';
 import {
   INITIAL_PEOPLE,
   INITIAL_MEMORIES,
@@ -174,8 +175,14 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
     el.setAttribute('data-contrast', highContrast ? 'high' : 'normal');
     el.setAttribute('data-motion', reduceMotion ? 'reduced' : 'normal');
   }, [highContrast, reduceMotion]);
-  const [activeSong, setActiveSong] = useState<Song | null>(null);
-  const [isPlayingMusic, setIsPlayingMusic] = useState<boolean>(false);
+  // Music is played by the shared audio manager (one owner at a time).
+  const audio = useAudioState();
+  const activeSong: Song | null =
+    audio.owner === 'player' ? songs.find((s) => s.id === audio.currentId) ?? null : null;
+  const isPlayingMusic = audio.owner === 'player' && audio.isPlaying;
+  useEffect(() => {
+    audioManager.setPlaylist(songs);
+  }, [songs]);
 
   // Toast feedback
   const [toast, setToast] = useState<ToastMessage | null>(null);
@@ -412,13 +419,11 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
 
   // Music Player Actions
   const playSong = (song: Song) => {
-    setActiveSong(song);
-    setIsPlayingMusic(true);
-    showToast(`Playing "${song.title}"`, 'info');
+    void audioManager.playTrack(song);
   };
 
   const pauseSong = () => {
-    setIsPlayingMusic(false);
+    audioManager.pause();
   };
 
   // -------------------------------------------------------------------

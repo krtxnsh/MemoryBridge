@@ -6,6 +6,7 @@ import memoryRoutes from './memory.routes.js';
 import personRoutes from './person.routes.js';
 import albumRoutes from './album.routes.js';
 import storybookRoutes from './storybook.routes.js';
+import storyRoutes from './story.routes.js';
 import verificationRoutes from './verification.routes.js';
 import routineRoutes from './routine.routes.js';
 import diaryRoutes from './diary.routes.js';
@@ -47,6 +48,7 @@ router.use(albumRoutes);
 
 // Storybook Endpoints: /api/v1/storybooks/* & /api/v1/patients/:patientId/storybooks/*
 router.use(storybookRoutes);
+router.use(storyRoutes);
 
 // Routine Endpoints: /api/v1/routine/* & /api/v1/patients/:patientId/routine/*
 router.use(routineRoutes);

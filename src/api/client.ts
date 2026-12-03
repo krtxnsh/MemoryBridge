@@ -14,7 +14,9 @@ import {
   RoutineItem,
   DiaryEntry,
   VerificationStatus,
-  ChatMessage
+  ChatMessage,
+  Story,
+  StorySummary
 } from '../types';
 
 // API Base URL from environment or dev proxy
@@ -258,7 +260,7 @@ export function toFrontendPerson(b: any): Person {
     relationship: b.relationship || (b.isMainPatient ? 'Self' : 'Family'),
     bio: b.biography || '',
     birthYear: b.birthYear || undefined,
-    avatarUrl: b.profileImage || '/placeholders/avatar.svg',
+    avatarUrl: b.profileImage || '',
     isMainPatient: !!b.isMainPatient,
     confirmedByFamily: b.confirmedByFamily ?? true,
     sharedMemoryCount: b.sharedMemoryCount ?? (b._count?.memories || 0)
@@ -269,7 +271,7 @@ export function toFrontendAlbum(b: any): Album {
   return {
     id: b.id,
     title: b.title,
-    coverUrl: b.coverImage || '/placeholders/album-cover.svg',
+    coverUrl: b.coverImage || '',
     colorTheme: b.colorTheme || 'blue',
     yearRange: b.yearRange || '',
     description: b.description || '',
@@ -283,7 +285,7 @@ export function toFrontendStorybook(b: any): Storybook {
     id: b.id,
     title: b.title || 'Untitled Storybook',
     description: b.description || '',
-    coverUrl: b.coverImage || '/placeholders/album-cover.svg',
+    coverUrl: b.coverImage || '',
     status: (b.status || '').toUpperCase() === 'PUBLISHED' ? 'published' : 'draft',
     generatedStory: b.generatedStory || '',
     memoryCount: b.memoryCount ?? memories.length,
@@ -678,6 +680,17 @@ export const albumApi = {
   }
 };
 
+export const storyApi = {
+  /** Paged storybooks for a patient — server-built from VERIFIED memories only. */
+  async listStories(patientId: string): Promise<StorySummary[]> {
+    return apiRequest<StorySummary[]>(`/patients/${patientId}/stories`);
+  },
+
+  async getStory(patientId: string, storyId: string): Promise<Story> {
+    return apiRequest<Story>(`/patients/${patientId}/stories/${encodeURIComponent(storyId)}`);
+  }
+};
+
 export const storybookApi = {
   async listStorybooks(patientId: string) {
     const res = await apiRequest<{ items: any[]; total: number }>(
@@ -818,6 +831,9 @@ export const companionApi = {
       memoryCard?: any;
       suggestedMemories?: any[];
       suggestedPrompts?: string[];
+      action?: ChatMessage['action'];
+      escalation?: ChatMessage['escalation'];
+      language?: ChatMessage['language'];
     }>(`/patients/${patientId}/companion/message`, {
       method: 'POST',
       body: JSON.stringify({ text }),
@@ -832,7 +848,10 @@ export const companionApi = {
       text: res.reply,
       timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       memoryCard: matchedMemory ? toFrontendMemory(matchedMemory) : undefined,
-      suggestedPrompts: res.suggestedPrompts
+      suggestedPrompts: res.suggestedPrompts,
+      action: res.action ?? null,
+      escalation: res.escalation ?? null,
+      language: res.language
     };
   }
 };

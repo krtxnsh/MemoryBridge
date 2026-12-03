@@ -78,10 +78,17 @@ export interface Song {
   id: string;
   title: string;
   artist: string;
+  /** Short mood label shown on the record, e.g. "Gentle morning". */
   era: string;
   coverGradient: string;
   duration: string;
+  /** Playable audio file (local /audio/music/*.mp3, royalty-free). */
+  audioUrl: string;
+  /** Attribution line required by the track's licence. */
+  credit: string;
   relatedMemoryId?: string;
+  /** Keyword used to show a related memory photo (matched against memory titles/tags). */
+  memoryHint?: string;
   note: string;
 }
 
@@ -104,6 +111,12 @@ export interface ChatMessage {
   memoryCard?: Memory;
   suggestedPrompts?: string[];
   isAudioPlaying?: boolean;
+  /** App action requested from chat ("story suna do" -> open_storybook). */
+  action?: 'open_storybook' | 'play_music' | 'contact_family' | null;
+  /** Set when the patient signalled pain, an emergency or deep sadness. */
+  escalation?: { level: 'urgent' | 'concern'; notifyCaregiver: boolean } | null;
+  /** Language the patient wrote in, so the reply is spoken in the same language. */
+  language?: 'en' | 'hi' | 'hinglish';
 }
 
 export interface ActivityCard {
@@ -114,4 +127,37 @@ export interface ActivityCard {
   type: 'puzzle' | 'coloring' | 'matching' | 'music_story';
   icon: string;
   badge: string;
+}
+
+// ---- Paged storybooks (built server-side from VERIFIED memories only) ----
+export type StoryMood =
+  | 'calm' | 'peaceful' | 'joyful' | 'tender' | 'rainy' | 'festive' | 'proud' | 'nostalgic' | 'warm';
+export type StoryAudioCue = 'birds' | 'rain' | 'river' | 'piano' | 'none';
+
+export interface StoryPage {
+  pageNumber: number;
+  text: string;
+  imageKeyword: string;
+  imageUrl: string | null;
+  mood: StoryMood;
+  audioCue: StoryAudioCue;
+  memoryId: string | null;
+  title: string;
+  year: number | null;
+  location: string | null;
+  kind: 'opening' | 'memory' | 'closing';
+}
+
+export interface StorySummary {
+  id: string;
+  source: 'album' | 'storybook';
+  title: string;
+  description: string | null;
+  coverUrl: string | null;
+  yearRange: string | null;
+  pageCount: number;
+}
+
+export interface Story extends StorySummary {
+  pages: StoryPage[];
 }

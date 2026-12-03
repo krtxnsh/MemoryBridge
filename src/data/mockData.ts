@@ -185,7 +185,7 @@ export const INITIAL_MEMORIES: Memory[] = [
     approvedBy: 'Anita',
     era: 'College',
     tags: ['College', 'Engineering', 'Suresh', 'Tea'],
-    songId: 'song-college'
+    songId: 'song-morning'
   },
   {
     id: 'mem-1985',
@@ -210,7 +210,7 @@ export const INITIAL_MEMORIES: Memory[] = [
     approvedBy: 'Anita',
     era: 'Wedding & Family',
     tags: ['Wedding', 'Anita', 'Marigolds', 'Love'],
-    songId: 'song-wedding',
+    songId: 'song-bathed',
     mapCoordinates: { x: 335, y: 190, label: 'Rose Garden 1985' }
   },
   {
@@ -259,7 +259,7 @@ export const INITIAL_MEMORIES: Memory[] = [
     approvedBy: 'Anita',
     era: 'Wedding & Family',
     tags: ['Goa', 'Beach', 'Anita', 'Riya', 'Sunset', 'Picnic'],
-    songId: 'song-goa',
+    songId: 'song-wholesome',
     mapCoordinates: { x: 280, y: 280, label: 'Goa 1998' }
   },
   {
@@ -421,46 +421,81 @@ export const INITIAL_ROUTINE: RoutineItem[] = [
   }
 ];
 
+const MUSIC_CREDIT =
+  'Music by Kevin MacLeod (incompetech.com) · Licensed under Creative Commons: By Attribution 4.0';
+
 export const INITIAL_SONGS: Song[] = [
   {
-    id: 'song-goa',
-    title: 'Calangute Ocean Waves',
-    artist: 'Gentle Acoustic Guitar Ensemble',
-    era: '1998',
-    coverGradient: 'from-amber-400 to-sky-300',
-    duration: '3:15',
-    relatedMemoryId: 'mem-1998',
-    note: 'The song playing at the beachside cafe in Goa with Anita and Riya.'
+    id: 'song-morning',
+    title: 'Morning',
+    artist: 'Kevin MacLeod',
+    era: 'Gentle morning',
+    coverGradient: 'from-amber-300 to-yellow-200',
+    duration: '2:33',
+    audioUrl: '/audio/music/morning.mp3',
+    credit: MUSIC_CREDIT,
+    memoryHint: 'coffee',
+    note: 'A light, sunny tune — lovely with the first cup of coffee.'
   },
   {
-    id: 'song-wedding',
-    title: 'Here Comes the Golden Sun',
-    artist: 'Acoustic Strings & Flute',
-    era: '1985',
+    id: 'song-gymnopedie',
+    title: 'Gymnopédie No. 1',
+    artist: 'Erik Satie · performed by Kevin MacLeod',
+    era: 'Soft piano',
+    coverGradient: 'from-sky-200 to-indigo-200',
+    duration: '3:07',
+    audioUrl: '/audio/music/gymnopedie-no-1.mp3',
+    credit: MUSIC_CREDIT,
+    memoryHint: 'lullaby',
+    note: 'Slow, soothing piano — calm like a quiet evening lullaby.'
+  },
+  {
+    id: 'song-wholesome',
+    title: 'Wholesome',
+    artist: 'Kevin MacLeod',
+    era: 'Warm & homely',
     coverGradient: 'from-orange-300 to-rose-300',
-    duration: '2:48',
-    relatedMemoryId: 'mem-1985',
-    note: 'The gentle melody Rajiv and Anita listened to on their honeymoon.'
+    duration: '3:20',
+    audioUrl: '/audio/music/wholesome.mp3',
+    credit: MUSIC_CREDIT,
+    memoryHint: 'jasmine',
+    note: 'Warm and homely — nice for remembering the garden and home.'
   },
   {
-    id: 'song-college',
-    title: 'St. Stephens Morning Melody',
-    artist: 'Warm Piano & Cello',
-    era: '1978',
-    coverGradient: 'from-emerald-300 to-teal-400',
-    duration: '3:40',
-    relatedMemoryId: 'mem-1978',
-    note: 'Reminds Rajiv of college study sessions with Suresh.'
+    id: 'song-carefree',
+    title: 'Carefree',
+    artist: 'Kevin MacLeod',
+    era: 'Cheerful',
+    coverGradient: 'from-emerald-300 to-teal-300',
+    duration: '3:25',
+    audioUrl: '/audio/music/carefree.mp3',
+    credit: MUSIC_CREDIT,
+    memoryHint: 'badminton',
+    note: 'Bright and cheerful — for remembering playful, sunny days.'
   },
   {
-    id: 'song-tea',
-    title: 'Peaceful Jasmine Tea Breeze',
-    artist: 'Harmonium & Soft Chimes',
-    era: '1965',
-    coverGradient: 'from-yellow-200 to-amber-300',
-    duration: '4:10',
-    relatedMemoryId: 'mem-1960',
-    note: 'Calming instrumental music for a peaceful afternoon.'
+    id: 'song-bathed',
+    title: 'Bathed in the Light',
+    artist: 'Kevin MacLeod',
+    era: 'Hopeful',
+    coverGradient: 'from-rose-200 to-amber-200',
+    duration: '2:46',
+    audioUrl: '/audio/music/bathed-in-the-light.mp3',
+    credit: MUSIC_CREDIT,
+    memoryHint: 'wedding',
+    note: 'A hopeful, glowing melody for happy family moments.'
+  },
+  {
+    id: 'song-fireflies',
+    title: 'Fireflies and Stardust',
+    artist: 'Kevin MacLeod',
+    era: 'Dreamy evening',
+    coverGradient: 'from-violet-300 to-amber-200',
+    duration: '4:15',
+    audioUrl: '/audio/music/fireflies-and-stardust.mp3',
+    credit: MUSIC_CREDIT,
+    memoryHint: 'deepavali',
+    note: 'Dreamy and gentle — like little lamps glowing in the evening.'
   }
 ];
 

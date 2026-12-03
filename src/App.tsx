@@ -13,6 +13,7 @@ const PatientHome = lazy(() => import('./pages/patient/PatientHome').then(module
 const PatientMemories = lazy(() => import('./pages/patient/PatientMemories').then(module => ({ default: module.PatientMemories })));
 const PatientFamily = lazy(() => import('./pages/patient/PatientFamily').then(module => ({ default: module.PatientFamily })));
 const PatientTimeline = lazy(() => import('./pages/patient/PatientTimeline').then(module => ({ default: module.PatientTimeline })));
+const PatientStorybook = lazy(() => import('./pages/patient/PatientStorybook').then(module => ({ default: module.PatientStorybook })));
 const PatientMusic = lazy(() => import('./pages/patient/PatientMusic').then(module => ({ default: module.PatientMusic })));
 const PatientJourneys = lazy(() => import('./pages/patient/PatientJourneys').then(module => ({ default: module.PatientJourneys })));
 const PatientDiary = lazy(() => import('./pages/patient/PatientDiary').then(module => ({ default: module.PatientDiary })));
@@ -82,6 +83,7 @@ export const App: React.FC = () => {
                 <Route path="family" element={<PatientFamily />} />
                 <Route path="timeline" element={<PatientTimeline />} />
                 <Route path="music" element={<PatientMusic />} />
+                <Route path="storybook" element={<PatientStorybook />} />
                 <Route path="journeys" element={<PatientJourneys />} />
                 <Route path="diary" element={<PatientDiary />} />
                 <Route path="calendar" element={<PatientActivities />} />

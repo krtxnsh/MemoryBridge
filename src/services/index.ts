@@ -202,9 +202,14 @@ export const conversationService: IConversationService = {
 // 4. SPEECH SERVICE (Text to Speech)
 // Gentle, calming playback with honest browser integration
 // ==========================================
+export interface SpeakOptions {
+  /** BCP-47 language, e.g. 'en-IN' or 'hi-IN'. Defaults to English. */
+  lang?: string;
+}
+
 export interface ISpeechService {
   isSupported(): boolean;
-  speak(text: string, onEnd?: () => void): void;
+  speak(text: string, onEnd?: () => void, options?: SpeakOptions): void;
   stop(): void;
 }
 
@@ -213,7 +218,7 @@ export const speechService: ISpeechService = {
     return typeof window !== 'undefined' && 'speechSynthesis' in window;
   },
 
-  speak(text: string, onEnd?: () => void): void {
+  speak(text: string, onEnd?: () => void, options?: SpeakOptions): void {
     if (!this.isSupported()) {
       if (onEnd) onEnd();
       return;
@@ -225,11 +230,17 @@ export const speechService: ISpeechService = {
     utterance.rate = 0.88; // Comfortably slow and calm for seniors
     utterance.pitch = 1.0;
     
-    // Attempt to pick a gentle natural voice
+    // Pick a gentle voice in the requested language (Hindi or English).
+    const lang = options?.lang || 'en-IN';
+    const base = lang.slice(0, 2).toLowerCase();
+    utterance.lang = lang;
     const voices = window.speechSynthesis.getVoices();
-    const gentleVoice = voices.find(v => 
-      v.lang.startsWith('en') && (v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha'))
-    );
+    const inLang = voices.filter(v => v.lang.toLowerCase().startsWith(base));
+    const gentleVoice =
+      inLang.find(v => v.lang.toLowerCase() === lang.toLowerCase() && /Natural|Google|Samantha|Heera|Ravi|Lekha/.test(v.name)) ||
+      inLang.find(v => /Natural|Google|Samantha/.test(v.name)) ||
+      inLang.find(v => v.lang.toLowerCase() === lang.toLowerCase()) ||
+      inLang[0];
     if (gentleVoice) utterance.voice = gentleVoice;
 
     utterance.onend = () => {
@@ -255,7 +266,7 @@ export const speechService: ISpeechService = {
 // ==========================================
 export interface IVoiceService {
   isSupported(): boolean;
-  startListening(onResult: (text: string) => void, onError: (err: string) => void): void;
+  startListening(onResult: (text: string) => void, onError: (err: string) => void, lang?: string): void;
   stopListening(): void;
 }
 
@@ -268,7 +279,7 @@ export const voiceService: IVoiceService = {
     );
   },
 
-  startListening(onResult: (text: string) => void, onError: (err: string) => void): void {
+  startListening(onResult: (text: string) => void, onError: (err: string) => void, lang = 'en-IN'): void {
     if (!this.isSupported()) {
       onError('Voice input is not available in this browser. You can type your message below instead.');
       return;
@@ -294,7 +305,7 @@ export const voiceService: IVoiceService = {
       activeRecognition = recognition;
       recognition.continuous = false;
       recognition.interimResults = false;
-      recognition.lang = 'en-US';
+      recognition.lang = lang;
 
       let settled = false; // a result or an error has already been delivered
 

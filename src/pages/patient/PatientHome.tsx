@@ -12,6 +12,7 @@ import {
   BookMarked,
   Sparkles
 } from 'lucide-react';
+import { SafeImage } from '../../components/common/SafeImage';
 
 export const PatientHome: React.FC = () => {
   const navigate = useNavigate();
@@ -57,7 +58,7 @@ export const PatientHome: React.FC = () => {
 
           {/* 2. My Memories */}
           <button
-            onClick={() => navigate('/patient/memories')}
+            onClick={() => navigate('/patient/storybook')}
             className="flex items-center gap-4 p-5 sm:p-6 rounded-3xl bg-white border-2 border-warm-peach hover:border-primary shadow-soft hover:shadow-soft-md transition-all text-left group min-h-[112px]"
           >
             <div className="w-16 h-16 rounded-2xl bg-warm-peach flex items-center justify-center text-primary group-hover:scale-110 transition-transform shrink-0">
@@ -65,7 +66,7 @@ export const PatientHome: React.FC = () => {
             </div>
             <div>
               <h3 className="font-serif text-xl sm:text-2xl font-bold text-ink-primary group-hover:text-primary transition-colors">My Memories</h3>
-              <p className="text-ink-secondary text-sm sm:text-base">Your life photo books</p>
+              <p className="text-ink-secondary text-sm sm:text-base">Storybooks that read to you</p>
             </div>
           </button>
 
@@ -121,7 +122,7 @@ export const PatientHome: React.FC = () => {
           {albums.map((album) => (
             <div
               key={album.id}
-              onClick={() => navigate(`/patient/memories?album=${album.id}`)}
+              onClick={() => navigate(`/patient/storybook?album=${album.id}`)}
               className="cursor-pointer group flex flex-col items-center transition-transform hover:-translate-y-2 active:scale-95"
             >
               {/* 3D Book Cover Card */}
@@ -143,7 +144,7 @@ export const PatientHome: React.FC = () => {
 
                 {/* Inner Framed Photo */}
                 <div className="w-full aspect-[4/3] rounded-lg overflow-hidden bg-white/90 p-1 shadow-sm mt-1">
-                  <img
+                  <SafeImage
                     src={album.coverUrl}
                     alt={album.title}
                     className="w-full h-full object-cover rounded"
