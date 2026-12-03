@@ -3,6 +3,7 @@ import { useSearchParams, useNavigate } from 'react-router-dom';
 import { useApp } from '../../store/AppContext';
 import { conversationService, speechService, voiceService } from '../../services';
 import { companionApi } from '../../api/client';
+import { audioManager } from '../../services/audioManager';
 import { MascotMira } from '../../components/common/MascotMira';
 import { 
   ArrowLeft, 
@@ -13,16 +14,50 @@ import {
   VolumeX, 
   BookOpen, 
   MapPin, 
-  Calendar
+  Calendar,
+  AlertTriangle,
+  Languages,
+  Phone
 } from 'lucide-react';
 import { ChatMessage } from '../../types';
+import { SafeImage } from '../../components/common/SafeImage';
+
+/** Offline/local mode: understand the same chat commands as the backend. */
+function localCommand(text: string): ChatMessage['action'] {
+  if (/\b(tell|read) me (a |the )?story|story ?book|story sun|kahani|kahaani|कहानी/i.test(text)) return 'open_storybook';
+  if (/\bplay (some |a )?(music|song)|(gaana|gana|music|song) (chala|chalao|bajao|sunao)|गाना/i.test(text)) return 'play_music';
+  if (/\b(call|phone) (my )?(son|daughter|family|wife)|family ko (call|phone)|(beta|beti) ko (call|phone)/i.test(text)) return 'contact_family';
+  return null;
+}
 
 export const PatientCompanion: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const initialPrompt = searchParams.get('prompt');
 
-  const { memories, people, patientName, voiceEnabled, activePatientId } = useApp();
+  const { memories, people, patientName, voiceEnabled, activePatientId, songs } = useApp();
+
+  // Microphone language (no global language toggle exists, so voice input gets its own).
+  const [micLang, setMicLang] = useState<'en-IN' | 'hi-IN'>(() => {
+    try {
+      return localStorage.getItem('mb_mic_lang') === 'hi-IN' ? 'hi-IN' : 'en-IN';
+    } catch {
+      return 'en-IN';
+    }
+  });
+  const toggleMicLang = () => {
+    const next = micLang === 'en-IN' ? 'hi-IN' : 'en-IN';
+    setMicLang(next);
+    try {
+      localStorage.setItem('mb_mic_lang', next);
+    } catch {
+      /* keep in memory only */
+    }
+  };
+  // Shown when the patient signals pain, an emergency or deep sadness.
+  const [alert, setAlert] = useState<ChatMessage['escalation']>(null);
+
+  const speakLang = (msg: Pick<ChatMessage, 'language'>) => (msg.language === 'hi' ? 'hi-IN' : 'en-IN');
 
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
@@ -31,11 +66,11 @@ export const PatientCompanion: React.FC = () => {
       text: `Hello ${patientName}! Would you like to revisit a beautiful memory together today?`,
       timestamp: 'Just now',
       suggestedPrompts: [
-        'Tell me about my family',
-        'What happened on my wedding day?',
-        'Tell me about my Goa trip',
+        'Aap kaise ho?',
+        'Kahani suna do',
+        'Gaana chalao',
         'Tell me about my childhood',
-        'Let’s listen to my favourite music'
+        'What happened on my wedding day?'
       ]
     }
   ]);
@@ -109,13 +144,37 @@ export const PatientCompanion: React.FC = () => {
         };
       }
 
+      // Offline (local) mode understands the same chat commands.
+      if (!companionMsg.action) companionMsg.action = localCommand(text);
+
       setMessages(prev => [...prev, companionMsg]);
-      // Auto-speak if voice is enabled
+      if (companionMsg.escalation) setAlert(companionMsg.escalation);
+
+      // Carry out a chat command once Mira has said her reply.
+      const act = () => {
+        if (companionMsg.action === 'open_storybook') {
+          navigate('/patient/storybook');
+        } else if (companionMsg.action === 'play_music') {
+          const song = songs[0];
+          if (song) void audioManager.playTrack(song);
+        } else if (companionMsg.action === 'contact_family') {
+          navigate('/patient/family');
+        }
+      };
+
+      // Auto-speak if voice is enabled (in the patient's language)
       if (voiceEnabled) {
         setIsSpeaking(true);
-        speechService.speak(companionMsg.text, () => {
-          setIsSpeaking(false);
-        });
+        speechService.speak(
+          companionMsg.text,
+          () => {
+            setIsSpeaking(false);
+            act();
+          },
+          { lang: speakLang(companionMsg) }
+        );
+      } else if (companionMsg.action) {
+        window.setTimeout(act, 1200);
       }
     } catch (err) {
       console.warn('Companion response error', err);
@@ -128,7 +187,8 @@ export const PatientCompanion: React.FC = () => {
     } finally {
       setIsThinking(false);
     }
-  }, [activePatientId, memories, patientName, people, voiceEnabled]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activePatientId, memories, patientName, people, voiceEnabled, songs, navigate]);
 
   // Handle a passed prompt exactly once, including under React Strict Mode.
   useEffect(() => {
@@ -158,18 +218,19 @@ export const PatientCompanion: React.FC = () => {
           setIsListening(false);
           setVoiceNotice(errorMsg);
           setTimeout(() => setVoiceNotice(''), 4000);
-        }
+        },
+        micLang
       );
     }
   };
 
-  const handlePlayVoice = (text: string) => {
+  const handlePlayVoice = (msg: ChatMessage) => {
     if (isSpeaking) {
       speechService.stop();
       setIsSpeaking(false);
     } else {
       setIsSpeaking(true);
-      speechService.speak(text, () => setIsSpeaking(false));
+      speechService.speak(msg.text, () => setIsSpeaking(false), { lang: speakLang(msg) });
     }
   };
 
@@ -195,6 +256,41 @@ export const PatientCompanion: React.FC = () => {
           </span>
         </div>
       </div>
+
+      {alert && (
+        <div
+          role="alert"
+          className={`rounded-3xl border-3 p-5 flex flex-col sm:flex-row sm:items-center gap-4 shadow-soft ${
+            alert.level === 'urgent' ? 'bg-red-50 border-red-400 text-red-900' : 'bg-amber-50 border-amber-400 text-amber-900'
+          }`}
+        >
+          <AlertTriangle className="w-10 h-10 shrink-0" aria-hidden="true" />
+          <div className="flex-1">
+            <p className="font-serif text-2xl font-bold">
+              {alert.level === 'urgent' ? 'Please call your caregiver or doctor now' : 'Please let your caregiver know'}
+            </p>
+            <p className="text-lg mt-1">
+              {alert.level === 'urgent'
+                ? 'If you can, sit down safely and stay where you are. Help is on the way.'
+                : 'They can help you feel better. Mira is right here with you.'}
+            </p>
+          </div>
+          <div className="flex gap-3 flex-wrap">
+            <button
+              onClick={() => navigate('/patient/family')}
+              className="inline-flex items-center gap-2 px-5 py-3.5 rounded-2xl bg-red-600 hover:bg-red-700 text-white font-bold text-lg"
+            >
+              <Phone className="w-5 h-5" /> My family
+            </button>
+            <button
+              onClick={() => setAlert(null)}
+              className="px-5 py-3.5 rounded-2xl bg-white border-2 border-current font-bold text-lg"
+            >
+              I'm okay now
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Main Conversation Container (Sofia reference image 4 layout) */}
       <div className="flex-1 bg-gradient-to-br from-[#FFFDF9] via-[#FFF9F3] to-[#F5ECE1] rounded-3xl border-3 border-warm-sand shadow-soft-lg p-4 sm:p-6 flex flex-col justify-between overflow-hidden">
@@ -223,7 +319,7 @@ export const PatientCompanion: React.FC = () => {
                         Mira Companion
                       </span>
                       <button
-                        onClick={() => handlePlayVoice(msg.text)}
+                        onClick={() => handlePlayVoice(msg)}
                         className="p-1.5 rounded-xl hover:bg-warm-peach text-ink-secondary hover:text-primary transition-colors"
                         title="Read message aloud"
                         aria-label="Read message aloud"
@@ -241,7 +337,7 @@ export const PatientCompanion: React.FC = () => {
                       <div className="mt-4 pt-4 border-t border-warm-sand bg-warm-cream/50 rounded-2xl p-4 flex flex-col sm:flex-row gap-4 items-center">
                         {msg.memoryCard.media[0]?.url && (
                           <div className="w-full sm:w-44 aspect-[4/3] rounded-xl overflow-hidden bg-white shadow-soft shrink-0 border border-white">
-                            <img
+                            <SafeImage
                               src={msg.memoryCard.media[0].url}
                               alt={msg.memoryCard.title}
                               className="w-full h-full object-cover"
@@ -281,7 +377,7 @@ export const PatientCompanion: React.FC = () => {
                           <button
                             key={i}
                             onClick={() => handleUserSubmit(prompt)}
-                            className="px-3 py-1.5 rounded-xl bg-warm-cream hover:bg-warm-peach text-ink-primary font-medium text-xs sm:text-sm border border-warm-sand transition-all hover:scale-105 active:scale-95"
+                            className="px-4 py-2.5 min-h-[44px] rounded-xl bg-warm-cream hover:bg-warm-peach text-ink-primary font-semibold text-sm sm:text-base border border-warm-sand transition-all hover:scale-105 active:scale-95"
                           >
                             {prompt}
                           </button>
@@ -304,7 +400,7 @@ export const PatientCompanion: React.FC = () => {
             <div className="flex items-center gap-3">
               <MascotMira state="thinking" size="sm" />
               <div className="bg-white rounded-2xl px-4 py-3 shadow-soft border border-warm-sand flex items-center gap-2">
-                <span className="text-sm text-ink-secondary font-medium">Mira is looking through your memory album...</span>
+                <span className="text-sm text-ink-secondary font-medium">Mira is listening and thinking...</span>
                 <span className="w-2 h-2 rounded-full bg-primary animate-ping" />
               </div>
             </div>
@@ -358,6 +454,17 @@ export const PatientCompanion: React.FC = () => {
 
         {/* Input Bar with Large Mic Button */}
         <div className="mt-4 pt-3 border-t border-warm-sand flex items-center gap-3">
+          {/* Microphone language */}
+          <button
+            onClick={toggleMicLang}
+            className="h-14 px-3 rounded-2xl bg-white border-2 border-warm-sand hover:border-primary flex items-center gap-1.5 shrink-0 font-bold text-ink-primary"
+            title="Change the language I listen for"
+            aria-label={`Listening language: ${micLang === 'hi-IN' ? 'Hindi' : 'English'}. Tap to change.`}
+          >
+            <Languages className="w-5 h-5 text-primary" />
+            <span>{micLang === 'hi-IN' ? 'हिंदी' : 'EN'}</span>
+          </button>
+
           {/* Big Mic Button */}
           <button
             onClick={handleMicToggle}
@@ -381,7 +488,7 @@ export const PatientCompanion: React.FC = () => {
               onChange={(e) => { setInputText(e.target.value); if (pendingTranscript) setPendingTranscript(null); }}
               onKeyDown={(e) => e.key === 'Enter' && !isThinking && handleUserSubmit(inputText)}
               disabled={isThinking}
-              placeholder="Type anything or ask a question about your memories..."
+              placeholder="Kuch bhi kahiye… Type anything you like"
               className="w-full bg-white rounded-2xl py-3.5 pl-4 pr-12 text-ink-primary placeholder:text-ink-muted border-2 border-warm-sand focus:border-primary shadow-sm outline-none text-base sm:text-lg"
             />
             <button

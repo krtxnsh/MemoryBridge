@@ -112,7 +112,7 @@ type RetrievalMemory = Prisma.MemoryGetPayload<{
     };
     album: true;
     media: {
-      select: { id: true; mediaType: true; fileName: true; mimeType: true; caption: true };
+      select: { id: true; mediaType: true; fileName: true; mimeType: true; caption: true; storagePath: true };
     };
   };
 }>;
@@ -163,7 +163,7 @@ export class EmbeddingService {
         album: true,
         media: {
           where: { deletedAt: null },
-          select: { id: true, mediaType: true, fileName: true, mimeType: true, caption: true }
+          select: { id: true, mediaType: true, fileName: true, mimeType: true, caption: true, storagePath: true }
         }
       }
     });
@@ -202,7 +202,7 @@ export class EmbeddingService {
         album: true,
         media: {
           where: { deletedAt: null },
-          select: { id: true, mediaType: true, fileName: true, mimeType: true, caption: true }
+          select: { id: true, mediaType: true, fileName: true, mimeType: true, caption: true, storagePath: true }
         }
       },
       orderBy: { createdAt: 'desc' }

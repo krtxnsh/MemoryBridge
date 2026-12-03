@@ -5,6 +5,33 @@ import { formatDisplayTime } from './routine.service.js';
 import { embeddingService } from './embedding.service.js';
 import { generateGroundedReply, getLlmProvider } from './llm/index.js';
 import { buildNarration } from './narration.service.js';
+import { resolveMediaUrl } from '../utils/media-url.js';
+import {
+  ChatLanguage,
+  CompanionAction,
+  SafetyLevel,
+  SmallTalkKind,
+  commandReply,
+  detectCommand,
+  detectLanguage,
+  detectSafety,
+  detectSmallTalk,
+  generateCaretakerReply,
+  isMemoryQuestion,
+  safetyReply,
+  smallTalkReply,
+  suggestedPromptsFor
+} from './caretaker.service.js';
+import type { LlmMessage } from './llm/types.js';
+
+/** Personal/past content must stay memory-grounded (exact fallback if nothing verified matches). */
+function looksPersonal(text: string): boolean {
+  return (
+    isMemoryQuestion(text) ||
+    /\b(was|were|did|used to|back then|years ago|ago|once|my|mine|our|tha|thi|purana|purane|pehle|bachpan|mera|meri|mere|hamara|hamari)\b/i.test(text) ||
+    /था|थी|थे|पहले|मेरा|मेरी|मेरे|हमारा|हमारी/.test(text)
+  );
+}
 
 const UNKNOWN_MEMORY_REPLY =
   "I don't have that memory in your family storybook yet. Perhaps someone in your family can tell us more.";
@@ -80,6 +107,36 @@ export class CompanionService {
 
     const firstName = patient.fullName.split(' ')[0] || patient.fullName;
     const lowerText = text.toLowerCase();
+    const lang = detectLanguage(text);
+
+    // A. SAFETY first: pain, falls, breathing trouble, emergencies, deep sadness.
+    // Fixed reply telling the patient to alert their caregiver/doctor — never the LLM.
+    const safety = detectSafety(text);
+    if (safety) {
+      return this.finishCaretaker(patientId, text, actor, {
+        reply: safetyReply(safety, firstName, lang),
+        intent: 'safety',
+        lang,
+        escalation: safety
+      });
+    }
+
+    // B. COMMANDS: "story suna do" / "gaana chalao" / "family ko call karo".
+    const action = detectCommand(text);
+    if (action) {
+      return this.finishCaretaker(patientId, text, actor, {
+        reply: commandReply(action, firstName, lang),
+        intent: 'command',
+        lang,
+        action
+      });
+    }
+
+    // C. SMALL TALK (greetings, feelings, jokes...) that is not about the past.
+    const smallTalk = detectSmallTalk(text);
+    if (smallTalk && !looksPersonal(text)) {
+      return this.caretakerSmallTalk(patientId, text, smallTalk, firstName, lang, actor);
+    }
 
     // 0. Life-story narration intent ("tell me my life story", "about my
     // childhood", "about my mother"). Retrieves verified memories for the scope,
@@ -169,6 +226,10 @@ export class CompanionService {
           `"${mem.title}"${when ? ` (${when}${where})` : where}: ${mem.description || mem.story}.${peoplePart}`.trim()
         );
       }
+    } else if (!looksPersonal(text)) {
+      // Not about the patient's past (e.g. "aaj mausam kaisa hai?"): reply as a
+      // caretaker. Nothing personal is stated; no memory is claimed.
+      return this.caretakerSmallTalk(patientId, text, 'default', firstName, lang, actor);
     } else {
       // Never substitute an unrelated memory or invent a family fact.
       reply = UNKNOWN_MEMORY_REPLY;
@@ -236,7 +297,7 @@ export class CompanionService {
       return conv;
     });
 
-    const serializedMemories = suggestedMemories.map((m) => ({
+    const serializedMemories = await Promise.all(suggestedMemories.map(async (m) => ({
       id: m.id,
       title: m.title,
       description: m.description,
@@ -253,15 +314,17 @@ export class CompanionService {
         profileImage: p.person.profileImage
       })),
       retrievalScore: retrievedMemories.find((result) => result.memory.id === m.id)?.score || null,
-      media: m.media.map((med) => ({
-        id: med.id,
-        mediaType: med.mediaType,
-        fileName: med.fileName,
-        mimeType: med.mimeType,
-        caption: med.caption,
-        url: null
-      }))
-    }));
+      media: await Promise.all(
+        m.media.map(async (med) => ({
+          id: med.id,
+          mediaType: med.mediaType,
+          fileName: med.fileName,
+          mimeType: med.mimeType,
+          caption: med.caption,
+          url: await resolveMediaUrl(med.storagePath)
+        }))
+      )
+    })));
 
     return {
       conversationId: conversation.id,
@@ -303,6 +366,132 @@ export class CompanionService {
           : answerSource === 'llm'
             ? `Answer phrased by the ${llmMeta?.provider} LLM strictly from verified memory facts (grounded, no invention).`
             : 'Deterministic companion grounded by verified semantic memory retrieval.'
+    };
+  }
+
+  /** Recent turns of this patient's conversation, oldest first, for the caretaker LLM. */
+  private async recentHistory(patientId: string): Promise<LlmMessage[]> {
+    const rows = await prisma.message.findMany({
+      where: { conversation: { patientId } },
+      orderBy: { createdAt: 'desc' },
+      take: 12,
+      select: { senderType: true, messageText: true }
+    });
+    return rows.reverse().map((r) => ({
+      role: r.senderType === SenderType.USER ? ('user' as const) : ('assistant' as const),
+      content: r.messageText
+    }));
+  }
+
+  private async caretakerSmallTalk(
+    patientId: string,
+    text: string,
+    kind: SmallTalkKind,
+    firstName: string,
+    lang: ChatLanguage,
+    actor?: { userId?: string; patientSessionId?: string }
+  ) {
+    const [history, people] = await Promise.all([
+      this.recentHistory(patientId),
+      prisma.person.findMany({ where: { patientId }, select: { fullName: true } })
+    ]);
+    const llm = await generateCaretakerReply({
+      firstName,
+      message: text,
+      history,
+      knownNames: people.map((p) => p.fullName)
+    });
+    return this.finishCaretaker(patientId, text, actor, {
+      reply: llm?.text || smallTalkReply(kind, firstName, lang, Date.now()),
+      intent: 'smalltalk',
+      lang,
+      llm: llm ? { provider: llm.provider, model: llm.model, latencyMs: llm.latencyMs } : null
+    });
+  }
+
+  /**
+   * Persist a caretaker turn (no memory involved: supportingMemoryId/retrievalScore
+   * are stored as null — rule 5) and shape the response like every other answer.
+   */
+  private async finishCaretaker(
+    patientId: string,
+    text: string,
+    actor: { userId?: string; patientSessionId?: string } | undefined,
+    turn: {
+      reply: string;
+      intent: 'safety' | 'command' | 'smalltalk';
+      lang: ChatLanguage;
+      action?: CompanionAction;
+      escalation?: SafetyLevel;
+      llm?: { provider: string; model: string; latencyMs: number } | null;
+    }
+  ) {
+    const conversation = await prisma.$transaction(async (tx) => {
+      let conv = await tx.conversation.findFirst({ where: { patientId }, orderBy: { createdAt: 'desc' } });
+      if (!conv) {
+        conv = await tx.conversation.create({
+          data: { patientId, userId: actor?.userId || null, patientSessionId: actor?.patientSessionId || null }
+        });
+      }
+      await tx.message.create({ data: { conversationId: conv.id, senderType: SenderType.USER, messageText: text } });
+      await tx.message.create({
+        data: {
+          conversationId: conv.id,
+          senderType: SenderType.COMPANION,
+          messageText: turn.reply,
+          relatedMemoryId: null,
+          retrievalScore: null
+        }
+      });
+      return conv;
+    });
+
+    // Leave a trail the caregiver can see when the patient signalled distress.
+    if (turn.escalation) {
+      await prisma.auditLog
+        .create({
+          data: {
+            patientId,
+            actorId: actor?.userId || null,
+            action: turn.escalation === 'urgent' ? 'COMPANION_SAFETY_ALERT_URGENT' : 'COMPANION_SAFETY_ALERT',
+            resourceType: 'Conversation',
+            resourceId: conversation.id,
+            metadata: { level: turn.escalation, language: turn.lang }
+          }
+        })
+        .catch(() => undefined);
+    }
+
+    const answerSource = turn.intent === 'safety' ? 'safety' : turn.intent === 'command' ? 'command' : 'caretaker';
+    return {
+      conversationId: conversation.id,
+      reply: turn.reply,
+      memoryCard: null,
+      suggestedMemories: [],
+      suggestedPrompts: suggestedPromptsFor(turn.lang),
+      suggestedRoutine: [],
+      retrieval: { supportingMemoryId: null, score: null, ...embeddingService.metadata },
+      answerSource,
+      grounding: {
+        source: answerSource,
+        usedVerifiedMemory: false,
+        supportingMemoryId: null,
+        llm: turn.llm ?? null
+      },
+      intent: turn.intent,
+      language: turn.lang,
+      action: turn.action ?? null,
+      escalation: turn.escalation
+        ? { level: turn.escalation, notifyCaregiver: true }
+        : null,
+      explanation:
+        turn.intent === 'safety'
+          ? 'Possible distress detected; returned a fixed safety reply asking the patient to alert their caregiver or doctor. No LLM used.'
+          : turn.intent === 'command'
+            ? `Recognised a request (${turn.action}); no memory or LLM involved.`
+            : turn.llm
+              ? `Caretaker small talk by the ${turn.llm.provider} LLM, instructed never to state personal history; family names it was not told are rejected.`
+              : 'Caretaker small talk from a fixed caring template; no personal history stated.'
     };
   }
 

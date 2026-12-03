@@ -685,7 +685,7 @@ describe('Phase 5 Steps 6-9 Backend APIs (Storybooks, Verification, Routine, Dia
         .post(`/api/v1/patients/${patientAId}/companion/message`)
         .set('Authorization', `Bearer ${patientATabletToken}`)
         .send({
-          text: 'Hello, how is the weather today?'
+          text: 'Do you remember my holiday in Iceland?'
         });
 
       expect(msgRes.status).toBe(200);
@@ -694,6 +694,22 @@ describe('Phase 5 Steps 6-9 Backend APIs (Storybooks, Verification, Routine, Dia
       );
       expect(msgRes.body.data.memoryCard).toBeNull();
       expect(msgRes.body.data.suggestedMemories).toHaveLength(0);
+      expect(msgRes.body.data.retrieval.supportingMemoryId).toBeNull();
+      expect(msgRes.body.data.retrieval.score).toBeNull();
+    });
+
+    it('answers everyday small talk as a caretaker without claiming any memory', async () => {
+      const msgRes = await request(app)
+        .post(`/api/v1/patients/${patientAId}/companion/message`)
+        .set('Authorization', `Bearer ${patientATabletToken}`)
+        .send({ text: 'Hello, how is the weather today?' });
+
+      expect(msgRes.status).toBe(200);
+      expect(msgRes.body.data.answerSource).toBe('caretaker');
+      expect(msgRes.body.data.reply).not.toContain("I don't have that memory");
+      expect(msgRes.body.data.memoryCard).toBeNull();
+      expect(msgRes.body.data.suggestedMemories).toHaveLength(0);
+      expect(msgRes.body.data.grounding.usedVerifiedMemory).toBe(false);
       expect(msgRes.body.data.retrieval.supportingMemoryId).toBeNull();
       expect(msgRes.body.data.retrieval.score).toBeNull();
     });

@@ -192,7 +192,7 @@ describe('Companion grounded end-to-end (mock LLM)', () => {
     const res = await request(app)
       .post(`/api/v1/patients/${patientId}/companion/message`)
       .set('Authorization', `Bearer ${tabletToken}`)
-      .send({ text: 'What is the stock market doing today?' });
+      .send({ text: "What did I do at my cousin's farewell party?" });
 
     expect(res.status).toBe(200);
     expect(res.body.data.reply).toBe(SAFE_FALLBACK);
@@ -200,5 +200,21 @@ describe('Companion grounded end-to-end (mock LLM)', () => {
     expect(res.body.data.grounding.usedVerifiedMemory).toBe(false);
     expect(res.body.data.grounding.llm).toBeNull();
     expect(res.body.data.memoryCard).toBeNull();
+  });
+
+  it('answers a general (non-personal) question as a caretaker, never claiming a memory', async () => {
+    const res = await request(app)
+      .post(`/api/v1/patients/${patientId}/companion/message`)
+      .set('Authorization', `Bearer ${tabletToken}`)
+      .send({ text: 'What is the stock market doing today?' });
+
+    expect(res.status).toBe(200);
+    expect(res.body.data.answerSource).toBe('caretaker');
+    expect(res.body.data.reply).not.toBe(SAFE_FALLBACK);
+    expect(res.body.data.grounding.usedVerifiedMemory).toBe(false);
+    // The offline mock LLM only phrases verified facts; it is never used for chat.
+    expect(res.body.data.grounding.llm).toBeNull();
+    expect(res.body.data.memoryCard).toBeNull();
+    expect(res.body.data.retrieval.supportingMemoryId).toBeNull();
   });
 });
