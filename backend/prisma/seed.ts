@@ -3,11 +3,15 @@ import {
   AccessRole,
   VerificationStatus,
   MemorySource,
+  MediaType,
   RoutinePeriod,
   RoutineCategory,
   ReminderStatus
 } from '@prisma/client';
 import bcrypt from 'bcryptjs';
+import fs from 'fs';
+import path from 'path';
+import { put } from '@vercel/blob';
 import { embeddingService } from '../src/services/embedding.service.js';
 // Reuse the app's shared, adapter-backed Prisma client (Prisma 7 connects via a
 // driver adapter, so there is no bare `new PrismaClient()` here).
@@ -21,6 +25,66 @@ import {  // seed data
   LINKS
 } from './seed-data.js';
 
+// ---------------------------------------------------------------------------
+// Demo photos. Real royalty-free images (backend/prisma/seed-assets) are
+// uploaded to Vercel Blob at build/seed time and referenced by their public
+// https URL. resolveMediaUrl() passes https URLs through untouched, and the
+// patient app (served statically, no CSP) loads them directly. When no
+// BLOB_READ_WRITE_TOKEN is present (local dev), images are simply left null.
+// ---------------------------------------------------------------------------
+const ASSET_DIR = path.join(process.cwd(), 'prisma', 'seed-assets');
+const BLOB_TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
+
+type DemoAsset = { url: string; size: number };
+
+async function uploadDemoAssets(): Promise<Record<string, DemoAsset>> {
+  const out: Record<string, DemoAsset> = {};
+  if (!BLOB_TOKEN) {
+    console.log('No BLOB_READ_WRITE_TOKEN set — skipping demo image upload (images left null).');
+    return out;
+  }
+  if (!fs.existsSync(ASSET_DIR)) {
+    console.log(`Seed asset directory not found at ${ASSET_DIR} — skipping demo images.`);
+    return out;
+  }
+  const files = fs.readdirSync(ASSET_DIR).filter((f) => f.toLowerCase().endsWith('.jpg'));
+  console.log(`Uploading ${files.length} demo images to Vercel Blob...`);
+  for (const f of files) {
+    const buf = fs.readFileSync(path.join(ASSET_DIR, f));
+    const res = await put(`demo/${f}`, buf, {
+      access: 'public',
+      addRandomSuffix: false,
+      allowOverwrite: true,
+      contentType: 'image/jpeg',
+      token: BLOB_TOKEN
+    });
+    out[f.replace(/\.jpg$/i, '')] = { url: res.url, size: buf.length };
+  }
+  return out;
+}
+
+const img = (assets: Record<string, DemoAsset>, name?: string): string | null =>
+  (name && assets[name]?.url) || null;
+
+// Which face photo represents each person (reused across the family).
+const FACE_BY_KEY: Record<string, string> = {
+  gopal: 'p_elderman', narayana: 'p_man', saraswati: 'p_elderwoman', shanta: 'p_woman',
+  keshava: 'p_youngman', subbarao: 'p_man', lakshmi: 'p_elderwoman', anil: 'p_youngman',
+  meera: 'p_woman', deepa: 'p_woman', arjun: 'p_man', nithya: 'p_child'
+};
+// Album cover photos.
+const ALBUM_COVER: Record<string, string> = {
+  childhood: 'garden', school: 'badminton', college: 'temple',
+  family: 'wedding', bangalore: 'family', grandparent: 'coffee'
+};
+// Photos attached to individual memories (themed to the memory).
+const MEMORY_IMAGE: Record<string, string> = {
+  m_coffee_mother: 'coffee', m_coffee_lakshmi: 'coffee', m_coffee_arjun: 'coffee',
+  m_jasmine_courtyard: 'garden', m_jasmine_garden: 'garden', m_jasmine_grandkids: 'garden', m_jasmine_mysore: 'garden',
+  m_badminton_subbarao: 'badminton', m_badminton_college: 'badminton', m_badminton_anil: 'badminton',
+  m_wedding: 'wedding', m_pending_goa: 'family', m_retirement: 'family'
+};
+
 async function main() {
   // Guard: Never run in production
   if (process.env.NODE_ENV === 'production') {
@@ -29,6 +93,9 @@ async function main() {
   }
 
   console.log('--- Starting MemoryBridge Seed ---');
+
+  // Upload demo photos to Vercel Blob (no-op without a token).
+  const assets = await uploadDemoAssets();
 
   // Idempotency: remove previously seeded demo patient(s) and all their data.
   console.log('Cleaning existing demo data...');
@@ -57,7 +124,7 @@ async function main() {
     data: {
       fullName: PATIENT.fullName,
       dateOfBirth: new Date(PATIENT.dateOfBirth),
-      profileImage: '/placeholders/avatar.svg',
+      profileImage: img(assets, 'p_elderman'),
       preferredLanguage: PATIENT.preferredLanguage,
       biography: PATIENT.biography,
       isDemo: true
@@ -82,7 +149,7 @@ async function main() {
         fullName: p.fullName,
         birthYear: p.birthYear ?? null,
         biography: p.biography,
-        profileImage: '/placeholders/avatar.svg',
+        profileImage: img(assets, FACE_BY_KEY[p.key]),
         confirmedByFamily: true
       }
     });
@@ -116,7 +183,8 @@ async function main() {
         title: a.title,
         colorTheme: a.colorTheme,
         yearRange: a.yearRange,
-        description: a.description
+        description: a.description,
+        coverImage: img(assets, ALBUM_COVER[a.key])
       }
     });
     albumIdByKey.set(a.key, created.id);
@@ -151,6 +219,26 @@ async function main() {
       }
     });
     memoryIdByKey.set(m.key, created.id);
+
+    // Attach a themed demo photo to the memory (storagePath carries a #fragment
+    // so each Media row has a unique key while reusing one uploaded image).
+    const memAsset = assets[MEMORY_IMAGE[m.key]];
+    if (memAsset) {
+      await prisma.media.create({
+        data: {
+          patientId: patient.id,
+          memoryId: created.id,
+          mediaType: MediaType.IMAGE,
+          storagePath: `${memAsset.url}#${m.key}`,
+          fileName: `${MEMORY_IMAGE[m.key]}.jpg`,
+          mimeType: 'image/jpeg',
+          sizeBytes: memAsset.size,
+          caption: m.title,
+          uploadedBy: anitaUser.id
+        }
+      });
+    }
+
     if (isVerified) {
       verifiedMemoryIds.push(created.id);
       await prisma.verification.create({
