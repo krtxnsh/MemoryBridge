@@ -12,6 +12,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { Memory } from '../../types';
+import { SafeImage } from '../../components/common/SafeImage';
 
 export const CaregiverVerification: React.FC = () => {
   const { memories, approveMemory, rejectMemory, updateMemory, patientName } = useApp();
@@ -79,7 +80,7 @@ export const CaregiverVerification: React.FC = () => {
             >
               {/* Thumbnail */}
               <div className="w-full md:w-52 aspect-[4/3] rounded-2xl overflow-hidden bg-warm-cream shrink-0 border border-warm-sand shadow-sm">
-                <img src={mem.media[0]?.url} alt={mem.title} className="w-full h-full object-cover" />
+                <SafeImage src={mem.media[0]?.url} alt={mem.title} className="w-full h-full object-cover" />
               </div>
 
               {/* Details */}

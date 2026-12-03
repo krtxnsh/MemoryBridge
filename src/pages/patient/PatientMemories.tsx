@@ -15,6 +15,7 @@ import {
   Sparkles,
   Users
 } from 'lucide-react';
+import { SafeImage } from '../../components/common/SafeImage';
 
 export const PatientMemories: React.FC = () => {
   const navigate = useNavigate();
@@ -22,7 +23,7 @@ export const PatientMemories: React.FC = () => {
   const selectedAlbumParam = searchParams.get('album');
 
   const { memories, albums, people, playSong, songs, voiceEnabled } = useApp();
-  const [selectedAlbumId, setSelectedAlbumId] = useState<string>(selectedAlbumParam || 'album-trips');
+  const [selectedAlbumId, setSelectedAlbumId] = useState<string>(selectedAlbumParam || 'all');
   const [activeIndex, setActiveIndex] = useState<number>(0);
   const [isSpeaking, setIsSpeaking] = useState<boolean>(false);
 
@@ -110,7 +111,7 @@ export const PatientMemories: React.FC = () => {
             <div>
               {/* Photo Frame */}
               <div className="w-full aspect-[16/10] rounded-2xl overflow-hidden bg-white shadow-soft border-2 border-white relative group">
-                <img
+                <SafeImage
                   src={currentMemory.media[0]?.url}
                   alt={currentMemory.title}
                   className="w-full h-full object-cover"
@@ -192,7 +193,7 @@ export const PatientMemories: React.FC = () => {
                         className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-warm-peach/60 hover:bg-warm-peach border border-primary-100 transition-colors"
                       >
                         <div className="w-6 h-6 rounded-full overflow-hidden bg-white shrink-0">
-                          <img src={p.avatarUrl} alt={p.name} className="w-full h-full object-cover" />
+                          <SafeImage variant="avatar" src={p.avatarUrl} alt={p.name} className="w-full h-full object-cover" />
                         </div>
                         <span className="text-sm font-semibold text-ink-primary">{p.name}</span>
                         <span className="text-xs text-primary-text">({p.relationship})</span>
@@ -204,7 +205,7 @@ export const PatientMemories: React.FC = () => {
 
               {/* Additional photo or reflection */}
               <div className="w-full aspect-[16/10] rounded-2xl overflow-hidden bg-white shadow-soft border-2 border-white relative">
-                <img
+                <SafeImage
                   src={currentMemory.media[1]?.url || currentMemory.media[0]?.url}
                   alt={currentMemory.media[0]?.caption || currentMemory.title}
                   className="w-full h-full object-cover"

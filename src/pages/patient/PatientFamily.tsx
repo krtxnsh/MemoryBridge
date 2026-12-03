@@ -4,6 +4,7 @@ import { useApp } from '../../store/AppContext';
 import { speechService } from '../../services';
 import { ArrowLeft, Volume2, VolumeX, Heart, BookOpen, Sparkles } from 'lucide-react';
 import { Person } from '../../types';
+import { SafeImage } from '../../components/common/SafeImage';
 
 export const PatientFamily: React.FC = () => {
   const navigate = useNavigate();
@@ -61,7 +62,7 @@ export const PatientFamily: React.FC = () => {
               }`}
             >
               <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full overflow-hidden shadow-soft border-3 border-white mb-2 relative">
-                <img
+                <SafeImage variant="avatar"
                   src={person.avatarUrl}
                   alt={person.name}
                   className="w-full h-full object-cover"
@@ -84,7 +85,7 @@ export const PatientFamily: React.FC = () => {
           {/* Large Portrait on Left */}
           <div className="w-full md:w-56 flex flex-col items-center shrink-0 text-center">
             <div className="w-36 h-36 sm:w-44 sm:h-44 rounded-full overflow-hidden shadow-soft-lg border-4 border-warm-peach relative">
-              <img
+              <SafeImage variant="avatar"
                 src={selectedPerson.avatarUrl}
                 alt={selectedPerson.name}
                 className="w-full h-full object-cover"
@@ -143,7 +144,7 @@ export const PatientFamily: React.FC = () => {
                     className="flex items-center gap-3 p-3 rounded-2xl bg-warm-cream/60 hover:bg-warm-peach border border-warm-sand cursor-pointer transition-colors group"
                   >
                     <div className="w-14 h-14 rounded-xl overflow-hidden bg-white shrink-0 shadow-sm">
-                      <img src={m.media[0]?.url} alt={m.title} className="w-full h-full object-cover" />
+                      <SafeImage src={m.media[0]?.url} alt={m.title} className="w-full h-full object-cover" />
                     </div>
                     <div>
                       <h4 className="font-semibold text-ink-primary text-sm group-hover:text-primary transition-colors line-clamp-1">

@@ -79,10 +79,24 @@ const ALBUM_COVER: Record<string, string> = {
 };
 // Photos attached to individual memories (themed to the memory).
 const MEMORY_IMAGE: Record<string, string> = {
-  m_coffee_mother: 'coffee', m_coffee_lakshmi: 'coffee', m_coffee_arjun: 'coffee',
-  m_jasmine_courtyard: 'garden', m_jasmine_garden: 'garden', m_jasmine_grandkids: 'garden', m_jasmine_mysore: 'garden',
-  m_badminton_subbarao: 'badminton', m_badminton_college: 'badminton', m_badminton_anil: 'badminton',
-  m_wedding: 'wedding', m_pending_goa: 'family', m_retirement: 'family'
+  // childhood
+  m_house: 'home', m_lullaby_mother: 'lullaby', m_coffee_mother: 'coffee', m_jasmine_courtyard: 'garden',
+  m_malnad_rain: 'rain', m_dog_bhima: 'dog', m_river_tunga: 'river',
+  // school
+  m_pen_father: 'fountain-pen', m_badminton_subbarao: 'badminton', m_keshava_mango: 'mango', m_math_prize: 'classroom',
+  // college & first job
+  m_mysore_college: 'train', m_jasmine_mysore: 'garden', m_badminton_college: 'badminton',
+  m_first_job: 'engineering', m_pen_firstjob: 'pay-day',
+  // marriage & young family
+  m_wedding: 'wedding', m_coffee_lakshmi: 'coffee', m_lullaby_children: 'lullaby', m_meera_boats: 'rain-boats',
+  m_jasmine_garden: 'garden',
+  // Bangalore years
+  m_badminton_anil: 'badminton', m_career_tank: 'engineering', m_anil_wedding: 'wedding',
+  m_meera_teacher: 'teacher', m_retirement: 'family', m_pending_goa: 'family',
+  // grandparent years
+  m_lullaby_nithya: 'lullaby', m_coffee_arjun: 'coffee', m_jasmine_grandkids: 'garden', m_badminton_arjun: 'badminton'
+  // No fitting licence-safe photo yet (SafeImage / album cover fallback is shown instead):
+  // m_shanta_rakhi, m_anil_steps, m_move_bangalore, m_diwali_garden
 };
 
 async function main() {

@@ -13,6 +13,7 @@ import {
   MapPin,
   Sparkles
 } from 'lucide-react';
+import { SafeImage } from '../../components/common/SafeImage';
 
 export const PatientTimeline: React.FC = () => {
   const navigate = useNavigate();
@@ -81,7 +82,7 @@ export const PatientTimeline: React.FC = () => {
         <div className="bg-white rounded-3xl border-3 border-warm-sand shadow-soft-lg p-6 sm:p-8 flex flex-col md:flex-row gap-6 md:gap-8 items-center">
           {/* Large Photo */}
           <div className="w-full md:w-1/2 aspect-[4/3] rounded-2xl overflow-hidden bg-warm-cream shadow-soft border-2 border-white relative">
-            <img
+            <SafeImage
               src={current.media[0]?.url}
               alt={current.title}
               className="w-full h-full object-cover"

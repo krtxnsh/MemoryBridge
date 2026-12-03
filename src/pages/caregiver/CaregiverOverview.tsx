@@ -15,6 +15,7 @@ import {
   ArrowRight,
   Heart
 } from 'lucide-react';
+import { SafeImage } from '../../components/common/SafeImage';
 
 export const CaregiverOverview: React.FC = () => {
   const navigate = useNavigate();
@@ -163,7 +164,7 @@ export const CaregiverOverview: React.FC = () => {
             </div>
 
             <div className="w-full aspect-[16/9] rounded-2xl overflow-hidden bg-warm-cream shadow-sm border border-warm-sand mb-4 relative">
-              <img
+              <SafeImage
                 src={todaysMemory.media[0]?.url}
                 alt={todaysMemory.title}
                 className="w-full h-full object-cover"

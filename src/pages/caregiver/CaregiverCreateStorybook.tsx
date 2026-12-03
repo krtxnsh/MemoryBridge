@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { MemoryMedia } from '../../types';
 import { createSvgPhoto } from '../../assets/placeholders';
+import { SafeImage } from '../../components/common/SafeImage';
 
 export const CaregiverCreateStorybook: React.FC = () => {
   const navigate = useNavigate();
@@ -339,7 +340,7 @@ export const CaregiverCreateStorybook: React.FC = () => {
               <div className="grid grid-cols-3 gap-2.5 mt-2">
                 {uploadedPhotos.map((url, idx) => (
                   <div key={idx} className="relative aspect-square rounded-xl overflow-hidden bg-warm-cream border border-warm-sand shadow-sm group">
-                    <img src={url} alt={`Upload ${idx + 1}`} className="w-full h-full object-cover" />
+                    <SafeImage src={url} alt={`Upload ${idx + 1}`} className="w-full h-full object-cover" />
                     <button
                       type="button"
                       onClick={() => handleRemovePhoto(idx)}
@@ -467,7 +468,7 @@ export const CaregiverCreateStorybook: React.FC = () => {
                       }`}
                     >
                       <div className="w-5 h-5 rounded-full overflow-hidden bg-white shrink-0">
-                        <img src={person.avatarUrl} alt={person.name} className="w-full h-full object-cover" />
+                        <SafeImage variant="avatar" src={person.avatarUrl} alt={person.name} className="w-full h-full object-cover" />
                       </div>
                       <span>{person.name} ({person.relationship})</span>
                       {isChecked && <span>✓</span>}
@@ -512,7 +513,7 @@ export const CaregiverCreateStorybook: React.FC = () => {
             {/* Preview Card */}
             <div className="bg-warm-cream/50 rounded-2xl p-6 border border-warm-sand flex flex-col md:flex-row gap-6 items-start">
               <div className="w-full md:w-52 aspect-[4/3] rounded-xl overflow-hidden bg-white shadow-soft shrink-0 border border-white">
-                <img src={uploadedPhotos[0]} alt={title} className="w-full h-full object-cover" />
+                <SafeImage src={uploadedPhotos[0]} alt={title} className="w-full h-full object-cover" />
               </div>
 
               <div className="flex-1">

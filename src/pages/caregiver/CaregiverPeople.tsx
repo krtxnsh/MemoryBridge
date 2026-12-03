@@ -12,6 +12,7 @@ import {
   AlertCircle 
 } from 'lucide-react';
 import { createSvgAvatar } from '../../assets/placeholders';
+import { SafeImage } from '../../components/common/SafeImage';
 
 export const CaregiverPeople: React.FC = () => {
   const { people, addPerson, updatePerson, memories } = useApp();
@@ -94,7 +95,7 @@ export const CaregiverPeople: React.FC = () => {
               <div>
                 <div className="flex items-start justify-between gap-3 mb-4">
                   <div className="w-20 h-20 rounded-full overflow-hidden shadow-soft border-3 border-warm-peach shrink-0">
-                    <img src={person.avatarUrl} alt={person.name} className="w-full h-full object-cover" />
+                    <SafeImage variant="avatar" src={person.avatarUrl} alt={person.name} className="w-full h-full object-cover" />
                   </div>
 
                   <button

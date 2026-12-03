@@ -18,6 +18,7 @@ import {
   Check
 } from 'lucide-react';
 import { Memory, Storybook } from '../../types';
+import { SafeImage } from '../../components/common/SafeImage';
 
 export const CaregiverLibrary: React.FC = () => {
   const navigate = useNavigate();
@@ -154,7 +155,7 @@ export const CaregiverLibrary: React.FC = () => {
               }`}
             >
               <div className="w-full aspect-[4/3] rounded-lg overflow-hidden bg-warm-cream mb-2 shadow-sm">
-                <img src={album.coverUrl} alt={album.title} className="w-full h-full object-cover" />
+                <SafeImage src={album.coverUrl} alt={album.title} className="w-full h-full object-cover" />
               </div>
               <h4 className="font-bold text-ink-primary text-xs line-clamp-1">{album.title}</h4>
               <span className="text-[10px] text-ink-secondary">{album.yearRange}</span>
@@ -279,7 +280,7 @@ export const CaregiverLibrary: React.FC = () => {
               <div>
                 {/* Photo Header */}
                 <div className="w-full aspect-[16/10] bg-warm-cream relative overflow-hidden">
-                  <img
+                  <SafeImage
                     src={memory.media[0]?.url}
                     alt={memory.title}
                     className="w-full h-full object-cover"

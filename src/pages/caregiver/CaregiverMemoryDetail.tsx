@@ -19,6 +19,7 @@ import {
   X,
   Loader2
 } from 'lucide-react';
+import { SafeImage } from '../../components/common/SafeImage';
 
 /**
  * Caregiver-only assistant that drafts an AI description for a photo and gates
@@ -190,7 +191,7 @@ export const CaregiverMemoryDetail: React.FC = () => {
       <div className="bg-white rounded-3xl border border-surface-border shadow-soft overflow-hidden p-6 sm:p-8 flex flex-col gap-6">
         {/* Large Main Photo */}
         <div className="w-full aspect-[16/9] rounded-2xl overflow-hidden bg-warm-cream relative shadow-soft border border-surface-border">
-          <img
+          <SafeImage
             src={memory.media[0]?.url}
             alt={memory.title}
             className="w-full h-full object-cover"
@@ -274,7 +275,7 @@ export const CaregiverMemoryDetail: React.FC = () => {
               {taggedPeople.map(p => (
                 <div key={p.id} className="flex items-center gap-2.5 p-2 rounded-xl bg-warm-cream border border-surface-border">
                   <div className="w-8 h-8 rounded-full overflow-hidden bg-white shrink-0">
-                    <img src={p.avatarUrl} alt={p.name} className="w-full h-full object-cover" />
+                    <SafeImage variant="avatar" src={p.avatarUrl} alt={p.name} className="w-full h-full object-cover" />
                   </div>
                   <div>
                     <h5 className="text-xs font-bold text-ink-primary">{p.name}</h5>

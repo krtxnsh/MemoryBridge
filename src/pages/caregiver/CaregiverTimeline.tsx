@@ -9,6 +9,7 @@ import {
   ChevronRight, 
   BookOpen 
 } from 'lucide-react';
+import { SafeImage } from '../../components/common/SafeImage';
 
 export const CaregiverTimeline: React.FC = () => {
   const navigate = useNavigate();
@@ -49,7 +50,7 @@ export const CaregiverTimeline: React.FC = () => {
               <div className="bg-white rounded-3xl border border-surface-border p-5 sm:p-6 shadow-soft group-hover:shadow-soft-md group-hover:border-primary transition-all flex flex-col sm:flex-row gap-5 items-start">
                 {/* Photo Thumbnail */}
                 <div className="w-full sm:w-44 aspect-[4/3] rounded-2xl overflow-hidden bg-warm-cream shrink-0 border border-warm-sand shadow-sm">
-                  <img src={mem.media[0]?.url} alt={mem.title} className="w-full h-full object-cover" />
+                  <SafeImage src={mem.media[0]?.url} alt={mem.title} className="w-full h-full object-cover" />
                 </div>
 
                 {/* Details */}

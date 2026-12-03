@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useApp } from '../../store/AppContext';
 import { ArrowLeft, MapPin, BookOpen, Volume2, Sparkles, Navigation } from 'lucide-react';
 import { Memory } from '../../types';
+import { SafeImage } from '../../components/common/SafeImage';
 
 interface JourneyPin {
   id: string;
@@ -233,7 +234,7 @@ export const PatientJourneys: React.FC = () => {
             {/* Photo from this location */}
             {selectedMemory && (
               <div className="mt-4 rounded-2xl overflow-hidden bg-warm-cream shadow-soft border-2 border-white aspect-[16/10]">
-                <img
+                <SafeImage
                   src={selectedMemory.media[0]?.url}
                   alt={selectedMemory.title}
                   className="w-full h-full object-cover"
